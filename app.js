@@ -26,7 +26,7 @@ let CARDS = SECTIONS.bereishit.cards, LEVELS = SECTIONS.bereishit.levels;
 const DAY = 864e5;
 const KEY = "bereishit-srs-v1";
 
-let store = {cards:{}, newDays:{}, settings:{section:"bereishit",decks:{},dir:"he",newPerDay:20}, updated:0, deferred:{}, resets:{}};
+let store = {cards:{}, newDays:{}, settings:{section:"bereishit",decks:{},dir:"he",newPerDay:20}, updated:0, deferred:{}, resets:{}, custom:{}};
 let queue = [], current = null, revealed = false;
 let remote = null, saveTimer = null, saving = false, pendingSave = false;
 
@@ -55,7 +55,7 @@ function mergeDefaults(s){
   if(s.newDay && !newDays.bereishit) newDays.bereishit = s.newDay;
   const cards = Object.assign({}, s.cards||{});
   for(const a in ALIAS){ if(cards[a]){ if(!cards[ALIAS[a]]) cards[ALIAS[a]] = cards[a]; delete cards[a]; } }
-  return {cards, newDays, settings, updated:s.updated||0, deferred:Object.assign({}, s.deferred), resets:Object.assign({}, s.resets)};
+  return {cards, newDays, settings, updated:s.updated||0, deferred:Object.assign({}, s.deferred), resets:Object.assign({}, s.resets), custom:Object.assign({}, s.custom)};
 }
 function saveStoreLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){ setSync("This device is out of storage. Export a backup now."); } }
 function save(){ store.updated = Date.now(); saveStoreLocal(); syncSoon(); }
@@ -102,7 +102,8 @@ function rebuild(){
   const fresh = feedSecs().flatMap(k=>{
     const left = Math.max(0, newPer(k) - todayNew(k));
     const D = store.deferred || {}, cand = poolOf(k).filter(c => !st(c));
-    const picked = pickNew(cand.filter(c => !D[c.k]), left, rng(todayStr()+k+orderMode(k)), k);
+    const own = cand.filter(c => c.own && !D[c.k]).slice(0, left);
+    const picked = own.concat(pickNew(cand.filter(c => !c.own && !D[c.k]), left-own.length, rng(todayStr()+k+orderMode(k)), k));
     return picked.length >= left ? picked : picked.concat(cand.filter(c => D[c.k]).sort((a,b)=>D[a.k]-D[b.k]).slice(0, left-picked.length));
   });
   queue = [...learn, ...due];
@@ -225,8 +226,8 @@ function render(){
   }
   const s = st(current), dir = store.settings.dir;
   const playBtn = current.a ? `<button class="play" id="playBtn" aria-label="Play audio">🔊</button>` : "";
-  const front = dir==="he" ? `<div class="he" lang="he">${current.he}</div>${playBtn}` : `<div class="en">${current.en}</div>`;
-  const back = (dir==="he" ? `<div class="en">${current.en}</div>` : `<div class="he" lang="he">${current.he}</div>${playBtn}`) + (current.note ? `<p class="note" dir="ltr">${current.note}</p>` : "") + (current.x ? `<div class="ex"><p class="exh" lang="he" dir="rtl">${current.x[0]}</p><p class="exe">${current.x[1]}</p></div>` : "");
+  const front = dir==="he" ? `<div class="he" lang="he">${esc(current.he)}</div>${playBtn}` : `<div class="en">${esc(current.en)}</div>`;
+  const back = (dir==="he" ? `<div class="en">${esc(current.en)}</div>` : `<div class="he" lang="he">${esc(current.he)}</div>${playBtn}`) + (current.note ? `<p class="note" dir="ltr">${esc(current.note)}</p>` : "") + (current.x ? `<div class="ex"><p class="exh" lang="he" dir="rtl">${esc(current.x[0])}</p><p class="exe">${esc(current.x[1])}</p></div>` : "");
   const tag = !s ? "New" : s.s==="learn" ? "Learning" : "Review";
   main.innerHTML = `
     <div class="card" id="card" tabindex="0" aria-label="Flashcard. Press space to show the answer.">
@@ -521,7 +522,7 @@ function renderStats(){
 
   // --- hardest words
   const hard = cards.map(c=>({c, s:st(c)})).filter(x=>x.s && x.s.l>0).sort((a,b)=>b.s.l-a.s.l||a.s.e-b.s.e).slice(0,12);
-  html += card("Hardest words", hard.length ? `<table class="stab hardw"><tr><th>Word</th><th>Meaning</th><th>Forgot</th><th>Ease</th></tr>${hard.map(x=>`<tr><td lang="he" dir="rtl">${x.c.he}</td><td>${esc(x.c.en)}</td><td><b>${x.s.l}×</b>${x.s.l>=8?' <span class="leech">leech</span>':""}</td><td>${Math.round(x.s.e*100)}%</td></tr>`).join("")}</table>` : `<p class="empty">No forgotten words yet.</p>`,
+  html += card("Hardest words", hard.length ? `<table class="stab hardw"><tr><th>Word</th><th>Meaning</th><th>Forgot</th><th>Ease</th></tr>${hard.map(x=>`<tr><td lang="he" dir="rtl">${esc(x.c.he)}</td><td>${esc(x.c.en)}</td><td><b>${x.s.l}×</b>${x.s.l>=8?' <span class="leech">leech</span>':""}</td><td>${Math.round(x.s.e*100)}%</td></tr>`).join("")}</table>` : `<p class="empty">No forgotten words yet.</p>`,
     "Words you've forgotten most after learning them. 8 or more lapses marks a \u201cleech\u201d: a word worth a better note, a sentence, or a mnemonic.");
 
   // --- mature growth
@@ -553,7 +554,7 @@ function deferCurrent(){
   delete store.cards[k];
   store.deferred = store.deferred || {}; store.deferred[k] = Date.now();
   save(); rebuild();
-  toast(`Sent <b lang="he">${undoDefer.c.he}</b> to the back of your new words.`, true);
+  toast(`Sent <b lang="he">${esc(undoDefer.c.he)}</b> to the back of your new words.`, true);
 }
 function undoDeferNow(){
   if(!undoDefer) return;
@@ -576,7 +577,8 @@ document.getElementById("main").addEventListener("click", e=>{ if(e.target.close
 /* ===================== Merging progress from two devices ===================== */
 const dateNum = d => { const p=String(d||"").split("-").map(Number); return p.length===3 ? p[0]*1e4+p[1]*100+p[2] : 0; };
 function mergeStores(a, b){
-  const newer = b.updated > a.updated ? b : a, out = {cards:{}, newDays:{}, settings:newer.settings, updated:Math.max(a.updated,b.updated), deferred:{}, resets:{}};
+  const newer = b.updated > a.updated ? b : a, out = {cards:{}, newDays:{}, settings:newer.settings, updated:Math.max(a.updated,b.updated), deferred:{}, resets:{}, custom:{}};
+  for(const k of new Set([...Object.keys(a.custom),...Object.keys(b.custom)])){ const x=a.custom[k], y=b.custom[k]; out.custom[k] = !x ? y : !y ? x : y.t>x.t ? y : x; }
   for(const k of new Set([...Object.keys(a.resets),...Object.keys(b.resets)])) out.resets[k] = Math.max(a.resets[k]||0, b.resets[k]||0);
   for(const k of new Set([...Object.keys(a.deferred),...Object.keys(b.deferred)])) out.deferred[k] = Math.max(a.deferred[k]||0, b.deferred[k]||0);
   // for each word, the most recent answer wins
@@ -597,7 +599,7 @@ function absorb(other){  // merge another copy into this device
   const merged = mergeStores(store, mergeDefaults(other));
   if(stable(merged)===stable(store)) return;
   const keep = revealed && current && stable(merged.cards[current.k])===stable(store.cards[current.k]) ? current : null;
-  store = merged; saveStoreLocal(); applySettingsUI(); rebuild();
+  store = merged; saveStoreLocal(); applyCustom(); applySettingsUI(); rebuild();
   if(keep && pool().includes(keep)){ if(current && current!==keep) queue.unshift(current); queue = queue.filter(c=>c!==keep); current = keep; revealed = true; render(); }
 }
 
@@ -720,6 +722,83 @@ if(!standalone && !lsGet("srs-install-seen")){
   document.querySelector("header").after(el);
 }
 
+/* ===================== Words added by hand ===================== */
+// Kept with the person's progress (store.custom), so they sync and back up with it. Deleted words stay as {del:1} so other devices delete them too.
+const BASE = Object.fromEntries(REAL.map(k=>[k, SECTIONS[k].cards])), ownCards = {};
+function applyCustom(){
+  const add = Object.fromEntries(REAL.map(k=>[k,[]]));
+  for(const [k,w] of Object.entries(store.custom).sort((a,b)=>(a[1].c||0)-(b[1].c||0))){
+    if(w.del || !SECTIONS[w.sec]) continue;
+    const levels = Object.keys(SECTIONS[w.sec].levels);
+    add[w.sec].push(Object.assign(ownCards[k] ||= {}, {k, he:w.he, en:w.en, note:w.note||"", sec:w.sec, level:levels.includes(w.level)?w.level:levels[0], own:true}));
+  }
+  REAL.forEach(k=>{ SECTIONS[k].cards = add[k].concat(BASE[k]); });
+  SECTIONS.all.cards = REAL.flatMap(k=>SECTIONS[k].cards);
+  renderOwn();
+}
+const bare = s => s.normalize("NFC").replace(/[\u0591-\u05BD\u05BF-\u05C7]/g,"").replace(/\s+/g," ").trim();
+document.querySelector(".addnew").insertAdjacentHTML("beforeend", `<button class="iconbtn" id="ownOpen">Add my own word</button>`);
+document.querySelector("#more-panel").insertAdjacentHTML("afterbegin", `<details id="dOwn"><summary>Words I added <span id="ownN"></span></summary><div class="in" id="ownList"></div></details>`);
+document.body.insertAdjacentHTML("beforeend", `<dialog id="ownDlg" aria-labelledby="ownTitle"><form id="ownForm" autocomplete="off">
+  <h2 id="ownTitle">Add my own word</h2>
+  <label>Word<input id="ownHe" class="hein" lang="he" dir="auto" required maxlength="120" autocapitalize="off" spellcheck="false"></label>
+  <label>Meaning<input id="ownEn" required maxlength="200"></label>
+  <label>Note (optional)<textarea id="ownNote" rows="2" maxlength="600" dir="auto"></textarea></label>
+  <div class="two2"><label>Section<select id="ownSec">${REAL.map(k=>`<option value="${k}">${SECTIONS[k].name}</option>`).join("")}</select></label><label id="ownLvW">Group<select id="ownLv"></select></label></div>
+  <label class="tog" id="ownNowW"><input type="checkbox" id="ownNow" checked> Study it today</label>
+  <p class="msg" id="ownMsg" aria-live="polite"></p>
+  <div class="row"><button type="button" class="iconbtn" id="ownCancel">Cancel</button><button class="iconbtn prim" id="ownSave">Add</button></div>
+</form></dialog>`);
+let ownEdit = null, ownDup = "";
+function ownLevels(pick){
+  const L = SECTIONS[$("ownSec").value].levels, keys = Object.keys(L);
+  $("ownLv").innerHTML = keys.map(k=>`<option value="${k}">${esc(L[k])}</option>`).join("");
+  $("ownLv").value = L[pick] ? pick : L.mine ? "mine" : L[deck($("ownSec").value)] ? deck($("ownSec").value) : keys[0];
+  $("ownLvW").hidden = keys.length<2 || (!!L.mine && $("ownLv").value==="mine");
+}
+function openOwn(k){
+  const w = k ? store.custom[k] : null; ownEdit = k || null; ownDup = "";
+  $("ownTitle").textContent = w ? "Edit word" : "Add my own word"; $("ownSave").textContent = w ? "Save" : "Add"; $("ownMsg").textContent = "";
+  $("ownHe").value = w ? w.he : ""; $("ownEn").value = w ? w.en : ""; $("ownNote").value = w ? w.note||"" : "";
+  $("ownSec").value = w ? w.sec : isAll() ? "hebrew" : sec(); ownLevels(w && w.level); $("ownNowW").hidden = !!w;
+  $("ownDlg").showModal(); $("ownHe").focus();
+}
+function renderOwn(){
+  const l = Object.entries(store.custom).filter(([,w])=>!w.del).sort((a,b)=>b[1].c-a[1].c);
+  $("ownN").textContent = l.length ? "("+l.length+")" : "";
+  $("ownList").innerHTML = l.length ? l.map(([k,w])=>`<div class="own"><span><b lang="he" dir="auto">${esc(w.he)}</b> ${esc(w.en)}<small>${esc((SECTIONS[w.sec]||{}).name||"")}</small></span><span><button class="linkbtn" data-e="${esc(k)}" aria-label="Edit ${esc(w.he)}">Edit</button> <button class="linkbtn" data-d="${esc(k)}" aria-label="Delete ${esc(w.he)}">Delete</button></span></div>`).join("") : "<p>Nothing yet. Use “Add my own word” under the card.</p>";
+}
+$("ownOpen").onclick = () => openOwn();
+$("ownCancel").onclick = () => $("ownDlg").close();
+$("ownSec").onchange = () => ownLevels();
+$("ownHe").oninput = () => { if(ownDup){ ownDup=""; $("ownMsg").textContent=""; $("ownSave").textContent = ownEdit ? "Save" : "Add"; } };
+$("ownForm").onsubmit = e => {
+  e.preventDefault();
+  const he = $("ownHe").value.normalize("NFC").trim(), en = $("ownEn").value.trim(), b = bare(he);
+  if(!he || !en){ $("ownMsg").textContent = "Fill in the word and its meaning."; return; }
+  if(ownDup!==b){
+    const d = SECTIONS.all.cards.find(c=>c.k!==ownEdit && bare(c.he)===b);
+    if(d){ ownDup = b; $("ownMsg").textContent = `Already in ${SECTIONS[d.sec].name}: ${d.he}, “${d.en}”.`; $("ownSave").textContent = ownEdit ? "Save anyway" : "Add anyway"; return; }
+  }
+  const now = Date.now(), k = ownEdit || "my:"+now.toString(36)+Math.random().toString(36).slice(2,6), old = store.custom[k];
+  store.custom[k] = {he, en, note:$("ownNote").value.trim(), sec:$("ownSec").value, level:$("ownLv").value, c:old ? old.c : now, t:now};
+  const s = store.custom[k].sec, today = !old && $("ownNow").checked;
+  if(today) store.newDays[s] = {date:todayStr(), count: todayNew(s)-1};  // one extra new word today
+  applyCustom(); applySettingsUI(); save();
+  if(old){ if(current && current.k===k) render(); else renderBars(); }
+  else if(today && pool().some(c=>c.k===k)){ const c = ownCards[k]; if(current){ queue.unshift(c); render(); } else { queue.unshift(c); next(); } }
+  else renderBars();
+  $("ownDlg").close(); toast(`${old ? "Saved" : "Added"} <b lang="he">${esc(he)}</b>${old ? "." : " to "+SECTIONS[s].name+"."}`, false);
+};
+$("ownList").onclick = e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.e) return openOwn(b.dataset.e);
+  const k = b.dataset.d, w = store.custom[k];
+  if(!confirm("Delete “"+w.he+"” and your progress on it?")) return;
+  store.custom[k] = {del:1, sec:w.sec, c:w.c, t:Date.now()}; delete store.cards[k];
+  applyCustom(); applySettingsUI(); save(); rebuild();
+};
+
 /* ===================== Start ===================== */
 document.addEventListener("visibilitychange", ()=>{
   if(document.hidden){ if(syncTimer) syncNow(); }
@@ -727,6 +806,7 @@ document.addEventListener("visibilitychange", ()=>{
 });
 window.addEventListener("online", syncNow);
 loadLocal();
+applyCustom();
 applySettingsUI();
 rebuild();
 syncUI();

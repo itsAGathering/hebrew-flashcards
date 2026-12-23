@@ -177,3 +177,20 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outlin
 #install{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:.94rem}
 #install[hidden]{display:none}
 #failed{max-width:32em;margin:20vh auto;padding:0 20px;text-align:center}
+#ownDlg{width:min(94vw,440px);border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:20px;max-height:92dvh;overflow:auto}
+#ownDlg::backdrop{background:rgba(0,0,0,.45)}
+#ownDlg h2{font-family:"Frank Ruhl Libre",Georgia,serif;font-weight:500;font-size:1.4rem;margin:0 0 12px}
+#ownDlg label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:12px}
+#ownDlg label[hidden]{display:none}
+#ownDlg label.tog:not([hidden]){display:flex}
+#ownDlg input:not([type=checkbox]),#ownDlg textarea,#ownDlg select{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+#ownDlg .hein{font-family:"Frank Ruhl Libre","Times New Roman",serif;font-size:1.6rem!important;text-align:center}
+#ownDlg .two2{display:flex;gap:10px}#ownDlg .two2 label{flex:1;min-width:0}
+#ownDlg .msg{min-height:1.4em;margin:0 0 10px;font-size:.92rem}
+#ownDlg .row{display:flex;gap:8px;justify-content:flex-end}
+.iconbtn.prim{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.own{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.own:first-child{border-top:0}
+.own b{font-family:"Frank Ruhl Libre",serif;font-size:1.2rem;font-weight:500;margin-right:.3em}
+.own small{display:block;color:var(--muted)}
+.own>span:last-child{white-space:nowrap}
