@@ -1,0 +1,12 @@
+{
+"name": "Yeshivish",
+"he": "יְשִׁיבִישׁ",
+"levels": {"yeshivish": "Yeshivish"},
+"cards": [
+{"k": "g:געוואלדיק", "he": "געוואַלדיק", "en": "amazing; tremendous; awesome", "level": "yeshivish", "note": "Yiddish (yeshivish), pronounced gevaldik. From געוואַלד, “force; wow!” Used for anything impressive: “a gevaldik shiur,” “a gevaldik vort.”"},
+{"k": "y:ווייטער", "he": "ווײַטער", "en": "further; onward; let’s continue", "level": "yeshivish", "note": "Yiddish (yeshivish), pronounced vaiter. Said to move on in learning or to the next point: “vaiter!”, “let’s keep going.”"},
+{"k": "y:lymin", "he": "lymin", "en": "a mix of lemon and lime", "level": "yeshivish", "note": "Yeshivish slang. A blend of \"lemon\" and \"lime\"."},
+{"k": "y:זאגט", "he": "זאָגט", "en": "says; states", "level": "yeshivish", "note": "Yiddish (yeshivish), pronounced zugt. Standard Yiddish zogt. Used for what a sefer or Rishon says: \"the Rashba zugt…\" Also anglicized: \"he zugs.\""},
+{"k": "y:מאדנע", "he": "מאָדנע", "en": "strange; bizarre; odd", "level": "yeshivish", "note": "Yiddish (yeshivish), pronounced mudne. Standard Yiddish modne. \"A mudne kasha\" = a strange question; \"it's mudne\" = that's weird."}
+]
+}
