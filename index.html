@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hebrew Flashcards</title>
+<meta name="description" content="Spaced-repetition flashcards for Hebrew, Bereishit, Gemara and Tefilah.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F1F2EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11151B" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flashcards">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title"></h1>
+    <div class="counts" aria-live="polite">
+      <div class="c-new" title="New words still to see today"><b id="nNew">0</b> new</div>
+      <div class="c-learn" title="Words in their learning steps (10m, 1h, 4h, 10h) that come back today"><b id="nLearn">0</b> learning</div>
+      <div class="c-due" title="Words you already know that are due for review now"><b id="nDue">0</b> due</div>
+    </div>
+  </header>
+
+  <div class="seg viewseg" role="group" aria-label="View" id="viewSeg"><button data-v="study" aria-pressed="true">Study</button><button data-v="stats">Statistics</button></div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Section" id="secSeg"></div>
+    <div class="seg" role="group" aria-label="Deck" id="deckSeg"></div>
+    <div class="seg" role="group" aria-label="Direction" id="dirSeg">
+      <button data-dir="he">עב → EN</button>
+      <button data-dir="en">EN → עב</button>
+    </div>
+  </div>
+
+  <main id="main" class="studyonly"></main>
+  <section id="stats" hidden></section>
+
+  <section class="addnew studyonly" aria-label="Add new words">
+    <label for="addN">Add new words for today</label>
+    <select id="addN"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+    <button class="iconbtn" id="addBtn">Add</button>
+    <span id="addMsg" aria-live="polite"></span>
+    <label id="orderWrap">New words come
+      <select id="orderSel">
+        <option value="easy">Easiest first</option><option value="leaneasy">Leaning easier</option><option value="random">Random</option><option value="leanhard">Leaning harder</option><option value="hard">Hardest first</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="forecast studyonly" aria-label="Upcoming reviews">
+    <h3>Coming up</h3>
+    <p id="fcSub"></p>
+    <div id="forecast"></div>
+  </section>
+
+  <section class="progress studyonly" aria-label="Progress">
+    <div class="phead"><h3>Progress</h3>
+      <div class="seg small" role="group" aria-label="Progress scope" id="progSeg">
+        <button data-p="sec">This section</button><button data-p="all">All sections</button>
+      </div></div>
+    <div id="bars"></div>
+  </section>
+
+  <div class="foot studyonly">
+    <label id="newPerWrap">New words per day in this section
+      <select id="newPer">
+        <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>8</option><option>10</option><option>20</option><option>30</option><option>50</option><option>80</option>
+      </select>
+    </label>
+    <span id="sync"></span>
+    <label class="tog"><input type="checkbox" id="showLevel"> Show unit on cards</label>
+    <button class="linkbtn" id="reset">Reset this section</button>
+  </div>
+
+  <section id="more-panel" class="studyonly" aria-label="Sync, backup and sharing">
+    <details id="dSync"><summary>Sync between my devices</summary><div class="in">
+      <div id="syncOff">
+        <p>Optional. Keeps your progress the same on your phone and computer, using a free GitHub account. Do this once on each device, with the same key.</p>
+        <ol>
+          <li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Flashcards%20sync" target="_blank" rel="noopener">Create a sync key on GitHub</a>. Set Expiration to “No expiration”, leave only “gist” ticked, and press Generate.</li>
+          <li>Copy the key (it starts with ghp_) and paste it here.</li>
+        </ol>
+        <form class="row" id="syncForm"><input type="password" id="syncKey" aria-label="Sync key" placeholder="Sync key" autocomplete="off"><button class="iconbtn">Turn on sync</button></form>
+      </div>
+      <div id="syncOn" hidden>
+        <p>Sync is on. It runs when you open the app, while you study, and when you leave.</p>
+        <div class="row"><button class="iconbtn" id="syncBtn">Sync now</button><button class="linkbtn" id="syncStop">Turn off on this device</button></div>
+      </div>
+      <p class="msg" id="syncMsg" aria-live="polite"></p>
+    </div></details>
+    <details><summary>Backup</summary><div class="in">
+      <p>Save your progress to a file, or load one. Loading merges with what’s here, so nothing newer is lost.</p>
+      <div class="row"><button class="iconbtn" id="expBtn">Save a backup</button><button class="iconbtn" id="impBtn">Load a backup</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
+      <p class="msg" id="bakMsg" aria-live="polite"></p>
+    </div></details>
+    <details><summary>Use without internet</summary><div class="in">
+      <p>The cards already work offline. Recordings are saved as you hear them; to have all of them offline, download them now (about 25 MB).</p>
+      <button class="iconbtn" id="audBtn">Download all recordings</button>
+      <p class="msg" id="audMsg" aria-live="polite"></p>
+    </div></details>
+    <details><summary>Share with a friend</summary><div class="in">
+      <p>Friends get the same words and start from zero, with their own progress. They can’t see yours.</p>
+      <button class="iconbtn" id="shareBtn">Share the app</button>
+      <p class="msg" id="shareMsg" aria-live="polite"></p>
+    </div></details>
+  </section>
+</div>
+<script src="boot.js"></script>
+</body>
+</html>
